@@ -6,7 +6,7 @@
           Cuaderno Digital de Ocurrencias
         </h1>
         <p className="mt-5 text-balance text-lg text-slate-700 sm:text-xl">
-          Área de Distribución de Agua Potable — SedaCusco
+          Área de Distribución de Agua Potable
         </p>
       </div>
     </main>

@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Cuaderno Digital de Ocurrencias",
-  description: "Área de Distribución de Agua Potable — SedaCusco",
+  description: "Área de Distribución de Agua Potable",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
