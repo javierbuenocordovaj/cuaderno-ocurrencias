@@ -1,6 +1,6 @@
 # Cuaderno Digital de Ocurrencias
 
-Proyecto de titulación técnica orientado al área de distribución de agua potable de una empresa prestadora de servicios de saneamiento. Incluye la página inicial en español, clientes de Supabase y una comprobación de comunicación sin modificar datos.
+Prototipo académico para el Área de Distribución de Agua Potable. Incluye la página inicial en español, clientes de Supabase y una comprobación de comunicación sin modificar datos.
 
 ## Instalación y ejecución local
 
@@ -39,7 +39,26 @@ La página inicial funciona aunque Supabase todavía no esté configurado.
 5. Reinicia `npm run dev` después de cambiar las variables. Para producción, vuelve a ejecutar `npm run build`: Next.js incorpora las variables públicas en la compilación.
 6. Ejecuta `git check-ignore .env.local`: debe mostrar `.env.local`. Nunca compartas el contenido de ese archivo ni lo añadas con `git add -f`.
 
-`.env.example` queda vacío como plantilla pública. Las variables `NEXT_PUBLIC_` son visibles en el navegador; la clave publicable no sustituye la seguridad de las políticas RLS de PostgreSQL. Esta tarea no cambia esas políticas ni el esquema.
+`.env.example` queda vacío como plantilla pública. Las variables `NEXT_PUBLIC_` son visibles en el navegador; la clave publicable no sustituye la seguridad de las políticas RLS de PostgreSQL. La migración de este repositorio define el esquema y las políticas; no se aplica automáticamente.
+
+## Base de datos: scripts preparados, no aplicados
+
+La migración **no fue ejecutada en Supabase**. No se cambian credenciales, interfaces ni login.
+
+1. Verifica el proyecto de demostración y ejecuta el inventario de solo lectura `supabase/demo/preflight.sql` en SQL Editor.
+2. Si no hay colisiones, ejecuta completo `supabase/migrations/20261201090000_cuaderno_ocurrencias.sql` una vez, como administrador. No borres objetos existentes.
+3. Ejecuta `supabase/seed.sql` para cargar tres zonas, seis reservorios, tres turnos y seis tipos.
+4. Crea las cuatro cuentas ficticias en Authentication → Users. No insertes usuarios en `auth.users` mediante SQL ni guardes contraseñas en archivos.
+5. Ajusta `v_inicio_demo` en `supabase/demo/configurar_cuentas.sql` y `supabase/demo/recorrido_cinco_minutos.sql` al mismo instante. Los operadores comparten zona con asignaciones ficticias consecutivas y solapadas.
+6. Ejecuta las pruebas SQL solo en el proyecto de demostración. Las pruebas concurrentes requieren dos conexiones persistentes.
+
+**Ajustes finales y sesión de cinco minutos:** [guía de demostración](docs/demostracion-cinco-minutos.md).
+
+**Guía paso a paso, resultados reales y pendientes:** [reporte de implementación](docs/reporte-base-datos.md).
+**Modelo, Mermaid y diccionario:** [diseño](docs/diseno-base-datos.md).
+**Pruebas funcionales y concurrencia:** [guía de pruebas](docs/pruebas-base-datos.md).
+
+Todas las tablas tienen RLS. Las escrituras se realizan mediante funciones; no mediante INSERT/UPDATE/DELETE directos. Auth administra las contraseñas. El healthcheck no prueba estas reglas.
 
 ## Qué comprueba `/api/health`
 
@@ -67,7 +86,7 @@ npm run build
 npm start
 ```
 
-`npm test` usa el ejecutor incluido en Node.js: comprueba éxito, configuración inválida o ausente, rechazos, fallos de red y respuestas sin credenciales. Simula Supabase; no reemplaza la comprobación real de `/api/health`. Node.js puede mostrar un aviso experimental por la lectura de TypeScript en estas pruebas.
+`npm test` incluye comprobaciones textuales del SQL (no ejecutan PostgreSQL) y usa el ejecutor incluido en Node.js para la aplicación: comprueba éxito, configuración inválida o ausente, rechazos, fallos de red y respuestas sin credenciales. Simula Supabase; no reemplaza la comprobación real de `/api/health`. Node.js puede mostrar un aviso experimental por la lectura de TypeScript en estas pruebas.
 
 `lint` revisa el código; `typecheck` comprueba TypeScript; `build` genera producción; `start` sirve esa compilación. No ejecutes `dev` y `start` en el mismo puerto. Comprueba nuevamente la página inicial y `/api/health` en producción.
 
@@ -81,8 +100,11 @@ Los clientes de navegador y servidor se crean al llamar sus funciones, no durant
 - `lib/supabase/server.ts` exporta `createServerSupabaseClient()` para código de servidor.
 - `lib/supabase/config.ts` valida las variables y comparte las opciones de acceso anónimo.
 - `tests/` contiene pruebas automatizadas sin dependencias adicionales.
-- `docs/` queda disponible para la documentación del proyecto.
-- `supabase/migrations/` queda disponible para futuros cambios al esquema de PostgreSQL.
+- `docs/` contiene el diseño, el reporte y la guía de pruebas de la base de datos.
+- `supabase/migrations/` contiene la migración inicial versionada.
+- `supabase/seed.sql` contiene catálogos ficticios.
+- `supabase/demo/` contiene el inventario previo y la configuración de cuentas existentes.
+- `supabase/tests/` contiene pruebas SQL transaccionales.
 
 ## Referencias
 
