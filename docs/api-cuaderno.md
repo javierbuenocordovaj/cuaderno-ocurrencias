@@ -69,3 +69,17 @@ Se reutiliza `consultar_registros` para filas originales y `consultar_cuaderno` 
 Los nombres se resuelven con catálogos/perfiles bajo el mismo JWT/RLS. Identificadores solo se usan internamente en selección y detalle; no se muestran al usuario. El detalle mantiene `estado_historico` del evento separado del estado actual del registro.
 
 **Límite deliberado del prototipo:** cada consulta puede leer todo el conjunto autorizado filtrado; es sencillo para el volumen académico actual, no una optimización para millones de registros. Cada llamada conserva RLS y no concede permisos adicionales. Si el volumen creciera, se podría evaluar una consulta paginada/buscable en base de datos mediante otra tarea; no se modifica PostgreSQL en esta entrega.
+
+## Flujo operativo de interfaz — etapa 006
+
+Se reutilizan los POST existentes, sin cambiar parámetros ni reglas PostgreSQL:
+
+- Alta: `{action:"register", session, type, location, description, reason, severity}`. Sin campos de autor/zona/fecha; se crea pendiente. El tipo determina categoría en base de datos. Ubicación 1–300, descripción/motivo 1–4000 caracteres tras recortar espacios; severidad requerida para incidencia y nula para actividad.
+- Acción: `{action:"followup", session, record, description, finalize}`. `finalize=false` agrega una nota; `true` requiere solución/descripción y confirmación expresa en interfaz. El original no se sobrescribe y los finalizados no se modifican.
+- Cierre: `{action:"close", session, finalize:[ids...]}`. Máximo 500 IDs únicos; selección vacía válida. **No hay parámetro de descripciones**: la función usa «Finalizada al cierre de turno» para seleccionados pendientes. No se encadenan operaciones antes del cierre; su transacción sigue siendo única. Los omitidos y ya finalizados conservan su estado. Cierre vencido solo con selección vacía; cierre administrativo impide un nuevo cierre normal.
+
+`GET /api/cuaderno/catalogo` agrega únicamente lectura autenticada para operador, sin parámetros, devolviendo `{data:[{id,name,category}]}` de tipos `activo=true` y categoría actual. No se reutiliza el catálogo histórico para crear, porque este conserva también tipos inactivos. La RPC vuelve a validar catálogo y permisos al guardar.
+
+La revisión de cierre usa `GET /api/cuaderno?view=current`: `{data:{sesion,registros}}`. Filtra pendientes de la zona en ese conjunto completo, no desde la página/filtros del historial. La salida procede del resultado de `cerrar_turno` y de la sesión persistida; nunca se calcula desde el navegador.
+
+El proveedor de sesión bloquea envíos simultáneos accidentales en esta interfaz, valida el resultado, actualiza consultas/cuenta y no reintenta escrituras automáticamente. Si no llega confirmación, se indica revisar el historial antes de repetir. Si el guardado fue confirmado pero falla la consulta posterior, no se informa falsamente que el guardado falló. La API/RLS, no el bloqueo de interfaz, autorizan cada operación.

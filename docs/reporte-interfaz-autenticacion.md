@@ -1,5 +1,7 @@
 # Interfaz inicial, autenticación e inicio de turno — 004
 
+> Antecedente de su etapa. El registro, seguimiento y cierre implementados posteriormente se documentan en [el reporte 006](reporte-flujo-operativo.md); los resultados originales de validación se conservan aquí.
+
 **Implementado en archivos locales; sin cambios en PostgreSQL, datos, dependencias, commit ni push.** Se conserva la API y las 34 pruebas anteriores. El estado de Supabase y los conteos históricos fueron informados por el usuario, no revalidados remotamente en esta tarea.
 
 ## 1. Funcionalidades implementadas

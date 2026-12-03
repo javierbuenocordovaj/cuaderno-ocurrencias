@@ -10,7 +10,7 @@ El cuaderno centraliza ingresos, actividades, incidencias, acciones y salidas. *
 4. Los seguimientos agregan anotaciones; nunca sobrescriben al autor original. Finalizar agrega una anotación y fija autor/fecha automáticamente, sin confirmaciones externas.
 5. El cierre finaliza únicamente los IDs seleccionados expresamente. Omitir un pendiente lo mantiene pendiente; los ya finalizados no se reabren ni se vuelven a finalizar. Sin registros también se permite cerrar inmediatamente.
 
-Las etapas 004/005 agregan autenticación, navegación, inicio de turno y consulta de historial/pendientes con filtros y detalle de solo lectura. No implementan todavía cierre completo, formulario de registros ni reportes. No hay derivaciones, gestión administrativa de horarios ni relevo obligatorio.
+Las etapas 004–006 agregan autenticación, navegación, inicio de turno, historial/pendientes con filtros, alta, seguimiento, finalización y cierre operativo. Reportes/dashboard permanecen pendientes. No hay derivaciones, gestión administrativa de horarios ni relevo obligatorio.
 
 ## Horario y sesión no son lo mismo
 
@@ -106,4 +106,12 @@ PostgreSQL 15+ es necesario por `security_invoker` en vistas. Los administradore
 
 `/cuaderno` muestra una fila por ocurrencia, con fecha/hora Lima, nombres legibles, búsqueda sobre ubicación/descripción y filtros de fecha, zona, categoría, tipo, estado y operador (este último solo en perfiles de consulta global). Historial/Pendientes reutilizan tabla y filtros; no es necesario iniciar un turno para consultar el historial que RLS permita. Los operadores conservan el resumen compacto y el inicio de turno existentes; técnicos y supervisores no muestran acciones operativas.
 
-El detalle muestra información original y línea de tiempo de creación, seguimientos y finalización, con cada responsable y el estado histórico. No habilita edición ni finalización. Las anotaciones no incrementan el total de ocurrencias. Ver contrato y limitaciones en [API](api-cuaderno.md) y [reporte 005](reporte-cuaderno-historial.md).
+El detalle muestra información original y línea de tiempo de creación, seguimientos y finalización, con cada responsable y el estado histórico. Desde la etapa 006, un operador con sesión propia vigente de esa zona puede agregar acciones y finalizar pendientes, sin editar el original; otros perfiles mantienen lectura. Las anotaciones no incrementan el total de ocurrencias. Ver contrato y limitaciones en [API](api-cuaderno.md) y [reporte 005](reporte-cuaderno-historial.md).
+
+## Operaciones de la jornada — etapa 006
+
+El alta usa el catálogo activo y crea un pendiente; la zona, autor y hora se derivan de sesión/DB. Los seguimientos y finalizaciones exigen una descripción; finalizar además requiere confirmación explícita. Tras un cambio confirmado, la interfaz invalida historial, pendientes y detalle y recupera la cuenta sin reiniciar filtros/página.
+
+El cierre presenta el turno propio y todos los pendientes de su zona, incluidos heredados. Ningún pendiente está seleccionado inicialmente. Solo los IDs elegidos se finalizan, con la anotación fija del contrato; no se inventan descripciones no admitidas por la RPC. Un único cierre atómico guarda cambios y salida real. Turno vencido: salida sin finalizaciones; cierre administrativo: no se ofrece otro cierre. La salida real se muestra aunque ya no exista asignación vigente, y no se confunde con detección administrativa.
+
+El formulario y los controles de acción se bloquean cuando no hay sesión vigente propia/permitida, cuando el registro está finalizado o durante un envío. PostgreSQL vuelve a comprobar todas las restricciones. Salir de Auth no cierra el turno. Ver [reporte del flujo](reporte-flujo-operativo.md).

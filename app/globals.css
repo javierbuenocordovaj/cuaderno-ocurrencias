@@ -253,3 +253,33 @@ td small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px
   .detail-footer { padding: 15px 18px; }
 }
 @media (max-width:400px) { .history-filter-grid, .detail-fields { grid-template-columns: 1fr; } .history-search { grid-column: auto; } }
+/* Operator workflow: creation, append-only actions and explicit shift closure. */
+.operation-notice { margin-bottom: 18px; }
+.operation-context { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; padding: 20px 24px; }
+.operation-context span { display: block; color: var(--muted); font-size: 10px; margin-bottom: 6px; }
+.operation-context strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.operational-form-card { padding: 25px; max-width: 950px; }
+.operational-form-card > p, .record-actions > p { font-size: 12px; margin-bottom: 20px; }
+.operational-form-card form, .record-actions form { margin-top: 18px; }
+.operational-form-card fieldset, .record-actions fieldset, .record-dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.operation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 19px; }
+.operation-grid label { display: flex; flex-direction: column; gap: 7px; font-size: 12px; font-weight: 600; }
+.operation-grid input, .operation-grid textarea, .operation-grid select { width: 100%; border: 1px solid #ccd7e6; border-radius: 7px; padding: 10px 12px; background: white; color: var(--ink); font: inherit; font-size: 13px; font-weight: 400; }
+.operation-grid input, .operation-grid select { min-height: 42px; }
+.operation-grid textarea { resize: vertical; line-height: 1.7; min-height: 90px; }
+.operation-wide { grid-column: 1/-1; }
+.operation-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 22px 0; }
+.operation-success .button-row { margin-bottom: 0; }
+.operation-grid :disabled, fieldset:disabled .operation-grid input, fieldset:disabled .operation-grid textarea, fieldset:disabled .operation-grid select { background: #f4f6fa; color: #718196; }
+.record-actions { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 24px; }
+.confirmation-check { display: flex; align-items: flex-start; gap: 10px; margin: 20px 0; padding: 14px; background: #f1f5fc; border-radius: 8px; font-size: 12px; line-height: 1.7; }
+.confirmation-check input, .closure-record input { width: 17px; height: 17px; flex-shrink: 0; margin: 3px 0 0; accent-color: var(--blue); }
+.closure-records { border: 1px solid var(--line); border-radius: 8px; max-height: 300px; overflow-y: auto; margin: 18px 0; }
+.closure-record { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.closure-record:last-child { border-bottom: 0; }
+.closure-record strong { display: block; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+.closure-record small, .detail-fields dd small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
+.closure-count { margin: 18px 0; font-weight: 600; font-size: 12px; }
+.shift-recorded-time { font-size: 10px; }
+.strip-action { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width:680px) { .operation-context { grid-template-columns: 1fr; gap: 15px; padding: 18px; } .operation-grid { grid-template-columns: 1fr; } .operational-form-card { padding: 18px; } }

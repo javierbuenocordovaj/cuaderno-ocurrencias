@@ -125,3 +125,7 @@ La sesión se conserva mediante Supabase Auth en este navegador. En equipos comp
 ## Cuaderno digital — etapa 005
 
 `/cuaderno` permite consultar historial y pendientes autorizados, buscar, filtrar, paginar y abrir el detalle cronológico de solo lectura. Los filtros actúan sobre todos los registros permitidos, no solo la página visible; no se cambian RLS ni migraciones. [Reporte y comprobaciones manuales](docs/reporte-cuaderno-historial.md).
+
+## Flujo operativo — etapa 006
+
+El operador puede crear ocurrencias, agregar seguimientos, finalizar pendientes con confirmación y cerrar su turno mediante selección explícita. Se conservan las RPC, transacciones y RLS existentes. El dashboard sigue pendiente. [Reporte, decisiones y prueba manual](docs/reporte-flujo-operativo.md). Esta tarea solo ejecuta lint, typecheck y diff check; no opera contra Supabase ni compila.

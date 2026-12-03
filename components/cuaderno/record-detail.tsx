@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { authenticatedRequest } from "@/components/auth/session-provider";
+import { useEffect, useState } from "react";
+import { authenticatedRequest, useSession } from "@/components/auth/session-provider";
+import { Modal } from "@/components/ui/modal";
+import { RecordActions } from "@/components/cuaderno/record-actions";
 import { Icon } from "@/components/ui/icon";
 import { formatDate } from "@/lib/auth/types";
 import type { HistoryDetail } from "@/lib/cuaderno/history-types";
@@ -11,17 +13,10 @@ const eventLabels: Record<string, string> = { actividad: "Registro inicial", inc
 const states: Record<string, string> = { pendiente: "Pendiente", finalizada: "Finalizada", en_atencion: "En atención",
   solucionada_por_confirmar: "Solución registrada", cerrada: "Cerrada (modelo anterior)" };
 export function RecordDetail({ id, token, onClose }: { id: string; token: string; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
+  const { dataRevision, operationBusy, notice } = useSession();
   const [snapshot, setSnapshot] = useState<{ key: string; data?: HistoryDetail; error?: string } | null>(null);
   const [revision, setRevision] = useState(0);
-  const key = `${token}:${id}:${revision}`;
-  useEffect(() => {
-    const element = dialog.current;
-    const previousOverflow = document.body.style.overflow;
-    element?.showModal(); document.body.style.overflow = "hidden";
-    return () => { element?.close(); document.body.style.overflow = previousOverflow; };
-  }, []);
+  const key = `${token}:${id}:${revision}:${dataRevision}`;
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams({ mode: "detail", id });
@@ -34,9 +29,9 @@ export function RecordDetail({ id, token, onClose }: { id: string; token: string
   }, [id, token, key]);
   const current = snapshot?.key === key ? snapshot : null;
   const record = current?.data?.record;
-  return <dialog ref={dialog} className="record-dialog" aria-labelledby={titleId} onCancel={onClose}>
-    <header className="detail-header"><div><span className="eyebrow">CONSULTA DE SOLO LECTURA</span><h2 id={titleId}>Detalle de la ocurrencia</h2></div><button className="button secondary" type="button" onClick={onClose}>Cerrar</button></header>
-    <div className="detail-body">
+  return <Modal title="Detalle de la ocurrencia" eyebrow="CONSULTA Y TRAZABILIDAD" busy={operationBusy} onClose={onClose}
+    footer={<><Icon name="shield" size={16}/>El registro original se conserva; cada acción mantiene su autor y fecha.</>}>
+      {notice?.recordId === id && <p className={`notice ${notice.warning ? "warning" : "positive"}`} role={notice.warning ? "alert" : "status"}>{notice.message}</p>}
       {!current && <div className="empty-state" role="status"><Icon name="book" size={28}/><p>Cargando información del registro…</p></div>}
       {current?.error && <div className="detail-error"><p className="notice error" role="alert">{current.error}</p><button className="button secondary" onClick={() => setRevision((value) => value + 1)}>Reintentar consulta</button></div>}
       {record && current?.data && <>
@@ -51,7 +46,7 @@ export function RecordDetail({ id, token, onClose }: { id: string; token: string
               {event.estado_historico && <span className="timeline-state">Estado en este evento: {states[event.estado_historico] ?? "Estado histórico no disponible"}</span>}
             </div></li>)}</ol>}
         </section>
+        <RecordActions record={record}/>
       </>}
-    </div><footer className="detail-footer"><Icon name="shield" size={16}/>Esta vista no modifica registros, seguimientos ni estados.</footer>
-  </dialog>;
+  </Modal>;
 }

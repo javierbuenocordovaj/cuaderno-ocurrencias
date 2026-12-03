@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/auth/types";
 import { emptyHistoryFilters, type HistoryFilters, type HistoryPage } from "@/lib/cuaderno/history-types";
 
 export function NotebookScreen() {
-  const { account, token, refresh } = useSession();
+  const { account, token, refresh, dataRevision } = useSession();
   const [draft, setDraft] = useState<HistoryFilters>(emptyHistoryFilters);
   const [filters, setFilters] = useState<HistoryFilters>(emptyHistoryFilters);
   const [tab, setTab] = useState<"history" | "pending">("history");
@@ -19,13 +19,13 @@ export function NotebookScreen() {
   for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
   if (tab === "pending") params.set("state", "pendiente");
   const query = params.toString();
-  const key = `${token}:${query}:${revision}`;
+  const key = `${token}:${query}:${revision}:${dataRevision}`;
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
     void authenticatedRequest<HistoryPage>(token, `/api/cuaderno/consulta?${query}`, {
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
-    }).then((data) => { if (!controller.signal.aborted) setSnapshot({ key, data }); })
+    }).then((data) => { if (!controller.signal.aborted) { setSnapshot({ key, data }); setPage(data.page); } })
       .catch((error) => {
         if (!controller.signal.aborted) setSnapshot({ key,
           error: error instanceof Error ? error.message : "No se pudo consultar el historial. Vuelve a intentar." });
@@ -72,7 +72,7 @@ export function NotebookScreen() {
       </tr>)}</tbody></table></div>}
       {data && <div className="history-pagination"><span>{data.total ? `${(data.page - 1) * data.pageSize + 1}–${Math.min(data.page * data.pageSize, data.total)} de ${data.total}` : "0 registros"} · 20 por página</span><nav aria-label="Paginación del historial"><button className="button secondary" disabled={data.page <= 1} onClick={() => setPage(data.page - 1)}>Anterior</button><span>Página {data.page} de {lastPage}</span><button className="button secondary" disabled={data.page >= lastPage} onClick={() => setPage(data.page + 1)}>Siguiente</button></nav></div>}
     </section>
-    <p className="scope-note"><Icon name="shield" size={17}/><span>Consulta de solo lectura. Cada ocurrencia se cuenta una sola vez; sus seguimientos y finalización se muestran en el detalle.</span></p>
+    <p className="scope-note"><Icon name="shield" size={17}/><span>Cada ocurrencia se cuenta una sola vez. Los seguimientos y la finalización están disponibles en el detalle para operadores con turno y zona autorizados.</span></p>
     {selected && <RecordDetail id={selected} token={token} onClose={() => setSelected(null)}/>}
   </>;
 }

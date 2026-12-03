@@ -1,2 +1,2 @@
-import { PendingModule } from "@/components/ui/pending-module";
-export default function RegisterPage() { return <PendingModule module="register"/>; }
+import { NewRecord } from "@/components/cuaderno/new-record";
+export default function RegisterPage() { return <NewRecord/>; }

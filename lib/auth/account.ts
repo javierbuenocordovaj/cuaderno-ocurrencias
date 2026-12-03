@@ -16,7 +16,7 @@ export async function loadAccount(ctx: AuthenticatedContext): Promise<Account> {
     ctx.client.from("asignaciones_turno").select("id,zona_id,turno_id,inicio,fin")
       .eq("operador_id", ctx.userId).in("turno_id", shifts.map((shift) => shift.id))
       .lte("inicio", now).gt("fin", now).order("inicio").limit(2),
-    ctx.client.from("sesiones_turno").select("id,asignacion_id,ingreso,salida,cierre_administrativo")
+    ctx.client.from("sesiones_turno").select("id,asignacion_id,zona_id,ingreso,salida,cierre_administrativo")
       .eq("operador_id", ctx.userId).order("ingreso", { ascending: false }).limit(1).maybeSingle(),
     ctx.rpc("consultar_turno", {}),
   ]);

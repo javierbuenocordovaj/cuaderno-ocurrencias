@@ -9,7 +9,7 @@ import { roleLabels } from "@/lib/auth/types";
 import { ShiftSummary } from "@/components/cuaderno/shift-summary";
 
 export function Workspace({ children }: { children: ReactNode }) {
-  const { status, account, error, signOut, refresh } = useSession();
+  const { status, account, error, signOut, refresh, notice, operationBusy } = useSession();
   const path = usePathname(), router = useRouter();
   const [exitError, setExitError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -21,7 +21,7 @@ export function Workspace({ children }: { children: ReactNode }) {
     finally { setLeaving(false); }
   }
   if (status === "error") return <main className="session-gate"><span className="section-icon"><Icon name="shield" size={28}/></span>
-    <h1>No se pudo verificar tu acceso</h1><p role="alert">{error}</p><div className="button-row"><button className="button primary" onClick={refresh}>Reintentar</button><button className="button secondary" onClick={logout} disabled={leaving}>Cerrar sesión</button></div>{exitError && <p role="alert">{exitError}</p>}<Link href="/login">Volver al inicio de sesión</Link></main>;
+    <h1>No se pudo verificar tu acceso</h1><p role="alert">{error}</p><div className="button-row"><button className="button primary" onClick={refresh}>Reintentar</button><button className="button secondary" onClick={logout} disabled={leaving || operationBusy}>Cerrar sesión</button></div>{exitError && <p role="alert">{exitError}</p>}<Link href="/login">Volver al inicio de sesión</Link></main>;
   if (status !== "authenticated" || !account) return <main className="session-gate" role="status"><Icon name="water" size={36}/><p>Verificando tu sesión…</p></main>;
   const profile = account.profile;
   const navigation = [{ href: "/reportes", label: "Reportes", icon: "chart" as const },
@@ -33,8 +33,9 @@ export function Workspace({ children }: { children: ReactNode }) {
       <div className="sidebar-foot"><Icon name="shield"/><div>Información protegida<small>Prototipo académico</small></div></div>
     </aside>
     <div className="workspace-main"><header className="topbar"><div><div className="system-name">Cuaderno Digital de Ocurrencias</div><span className="topbar-subtitle">Área de Distribución de Agua Potable</span></div>
-      <div className="user-menu"><span className="avatar" aria-hidden="true">{profile.nombre_completo.slice(0, 1).toUpperCase()}</span><div><strong>{profile.nombre_completo}</strong><small>{roleLabels[profile.rol]}{profile.codigo_trabajador ? ` · ${profile.codigo_trabajador}` : ""}</small></div><button className="logout-button" onClick={logout} disabled={leaving} aria-label="Cerrar sesión" title="Cerrar sesión"><Icon name="logout"/></button></div>
+      <div className="user-menu"><span className="avatar" aria-hidden="true">{profile.nombre_completo.slice(0, 1).toUpperCase()}</span><div><strong>{profile.nombre_completo}</strong><small>{roleLabels[profile.rol]}{profile.codigo_trabajador ? ` · ${profile.codigo_trabajador}` : ""}</small></div><button className="logout-button" onClick={logout} disabled={leaving || operationBusy} aria-label="Cerrar sesión" title="Cerrar sesión"><Icon name="logout"/></button></div>
     </header><main id="contenido" className="page-content" tabIndex={-1}>{exitError && <div role="alert" className="notice error">{exitError}</div>}
+      {notice && <div className={`notice operation-notice ${notice.warning ? "warning" : "positive"}`} role={notice.warning ? "alert" : "status"}>{notice.message}</div>}
       {profile.rol === "operador" && <ShiftSummary compact/>}{children}
     </main><footer className="workspace-footer">Registro operativo centralizado <span>Zona horaria: America/Lima</span></footer></div>
   </div>;

@@ -1,5 +1,7 @@
 # Cuaderno digital, historial y filtros — 005
 
+> Antecedente de su etapa. El registro, seguimiento y cierre implementados posteriormente se documentan en [el reporte 006](reporte-flujo-operativo.md); los resultados originales de validación se conservan aquí.
+
 **Implementado en archivos locales; validación visual y funcional pendiente del usuario.** No se modificaron migraciones, RLS, reglas de inicio, datos históricos ni dependencias. Sin commit/push; `odd/` permanece fuera del commit. Los conteos y la compilación de la etapa anterior fueron informados por el usuario, no revalidados aquí.
 
 ## Funcionalidades
