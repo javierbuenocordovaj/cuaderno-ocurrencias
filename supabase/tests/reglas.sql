@@ -1,3 +1,4 @@
+-- LEGADO: esta suite corresponde SOLO a la migración inicial; para 003.2 usar modelo_funcional.sql.
 -- Run as postgres ONLY on a disposable/demo project after seed and demo accounts.
 -- All fixtures and effects are rolled back. Never inserts into auth.users.
 -- NOT a production test: it intentionally impersonates application roles locally.

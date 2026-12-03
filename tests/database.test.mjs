@@ -7,8 +7,8 @@ const tables = ['perfiles', 'zonas', 'reservorios', 'turnos', 'asignaciones_turn
 const migration = () => {
   const files = readdirSync(new URL('../supabase/migrations/', import.meta.url))
     .filter((name) => /^\d{14}_.+\.sql$/.test(name));
-  assert.equal(files.length, 1, 'One versioned initial migration');
-  return readFileSync(new URL(`../supabase/migrations/${files[0]}`, import.meta.url), 'utf8');
+  assert.ok(files.includes('20261201090000_cuaderno_ocurrencias.sql'), 'Applied initial migration retained');
+  return readFileSync(new URL('../supabase/migrations/20261201090000_cuaderno_ocurrencias.sql', import.meta.url), 'utf8');
 };
 
 test('Database structure: ten tables, RLS and read-only application grants', () => {

@@ -1,0 +1,39 @@
+-- Protocolo manual, NO ejecutado. Solo copia aislada. Dos conexiones READ COMMITTED.
+-- Usar UUID reales de fixtures ficticios y SET LOCAL ROLE authenticated/JWT del mismo
+-- operador en cada conexión. No cambiar clocks, políticas, credenciales ni triggers.
+--
+-- A: BEGIN; SET LOCAL ROLE authenticated;
+--    SELECT set_config('request.jwt.claim.sub','<operador>',true);
+--    SELECT public.iniciar_turno(); -- retiene zona/perfil hasta COMMIT
+-- B: BEGIN; SET LOCAL ROLE authenticated; mismo sub;
+--    SELECT public.iniciar_turno(); -- debe esperar
+-- A: COMMIT;
+-- B: debe fallar 23505, sin segunda sesión; ROLLBACK.
+--
+-- Seguir con sesión abierta y registro pendiente de la misma zona:
+-- A: BEGIN; rol/JWT; SELECT public.actualizar_registro('<sesión>','<registro>','Fin A',true);
+-- B: BEGIN; rol/JWT; SELECT public.actualizar_registro('<sesión>','<registro>','Fin B',true);
+-- A: COMMIT; B: debe fallar 23505; ROLLBACK.
+-- Verificar exactamente UNA anotación finalizacion y autor/fecha coincidentes.
+--
+-- A: BEGIN; rol/JWT; SELECT public.cerrar_turno('<sesión>');
+-- B: BEGIN; rol/JWT; SELECT public.registrar_registro('<sesión>','<tipo actividad>',
+--    'Lugar ficticio','Registro tardío','Rutina'); -- espera
+-- A: COMMIT; B: debe fallar 23505; ROLLBACK.
+-- La sesión cerrada no recibe registros posteriores.
+--
+-- Programación: como postgres, dos INSERT simultáneos de intervalos [inicio,fin)
+-- idénticos, primero mismo operador en zonas distintas, luego distintos operadores
+-- en misma zona. B espera; tras COMMIT de A, B falla 23505. ROLLBACK de B.
+-- Repetir con sesiones READ COMMITTED y un INSERT masivo en cada conexión para
+-- observar posibles deadlocks: un 40P01 aborta toda la transacción, nunca datos parciales.
+-- No prometer que un simple análisis de FOR UPDATE demuestre estas propiedades.
+
+-- Regresión 003.3: preparar DOS sesiones vencidas sin salida (fixtures de la suite):
+-- una del mismo operador en otra zona, otra de distinto operador en la zona destino.
+-- A y B intentan iniciar la misma asignación vigente. Solo uno debe confirmar;
+-- el otro falla 23505. Las dos sesiones anteriores tienen cierre_administrativo,
+-- salida NULL y sus pendientes/creadores/fechas permanecen intactos.
+-- Repetir con operadores que intercambian zonas: ambos bloquean zonas por UUID
+-- en el mismo orden. Verificar ausencia de deadlock y un solo ingreso por asignación.
+-- Un turno anterior todavía vigente nunca debe recibir cierre_administrativo.

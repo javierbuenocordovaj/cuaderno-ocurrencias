@@ -1,3 +1,5 @@
+> Documento del modelo inicial. Para 003.2 consultar `demostracion-modelo-funcional.md` y `supabase/tests/modelo_funcional.sql`; no ejecutar esta suite antigua después de la nueva migración.
+
 # Pruebas de PostgreSQL y concurrencia
 
 **Estado: preparadas, NO ejecutadas.** Requieren un proyecto de demostración verificado, migración, semilla y cuatro cuentas de Auth. No ejecutar sobre datos reales. Las pruebas Node solo inspeccionan texto; no sustituyen estas pruebas.

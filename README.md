@@ -41,9 +41,9 @@ La página inicial funciona aunque Supabase todavía no esté configurado.
 
 `.env.example` queda vacío como plantilla pública. Las variables `NEXT_PUBLIC_` son visibles en el navegador; la clave publicable no sustituye la seguridad de las políticas RLS de PostgreSQL. La migración de este repositorio define el esquema y las políticas; no se aplica automáticamente.
 
-## Base de datos: scripts preparados, no aplicados
+## Etapa inicial de base de datos (referencia histórica)
 
-La migración **no fue ejecutada en Supabase**. No se cambian credenciales, interfaces ni login.
+Estas instrucciones documentan la etapa inicial. La solicitud 003.2 informa que esa migración ya está aplicada: **no volver a ejecutarla ni usar el recorrido antiguo después de actualizar**. Para la etapa vigente consultar la sección 003.2 al final.
 
 1. Verifica el proyecto de demostración y ejecuta el inventario de solo lectura `supabase/demo/preflight.sql` en SQL Editor.
 2. Si no hay colisiones, ejecuta completo `supabase/migrations/20261201090000_cuaderno_ocurrencias.sql` una vez, como administrador. No borres objetos existentes.
@@ -111,3 +111,7 @@ Los clientes de navegador y servidor se crean al llamar sus funciones, no durant
 - [Variables de entorno de Next.js](https://nextjs.org/docs/app/guides/environment-variables)
 - [Claves de API de Supabase y sus limitaciones](https://supabase.com/docs/guides/api/api-keys)
 - [Autenticación de servidor de Supabase](https://supabase.com/docs/guides/auth/server-side)
+
+## Modelo funcional 003.2 (preparado, no aplicado)
+
+La migración incremental, API autenticada, pruebas SQL e históricos ficticios independientes están preparados para revisión, no autorizados para ejecución. No se agrega interfaz. Consultar el [reporte](docs/reporte-actualizacion-modelo-funcional.md), [modelo funcional](docs/modelo-funcional.md), [contrato de API](docs/api-cuaderno.md) y [nueva demostración](docs/demostracion-modelo-funcional.md). La demo de cinco minutos y la suite SQL anterior documentan solo el modelo legado; no ejecutarlas después de la migración 003.2.
