@@ -1,6 +1,6 @@
 # Modelo funcional 003.2
 
-El cuaderno centraliza ingresos, actividades, incidencias, acciones y salidas. **Los archivos están preparados; la migración no está aplicada.** Las correcciones finales y sus límites están en [la revisión 003.3](reporte-revision-modelo-funcional.md); el [reporte 003.2](reporte-actualizacion-modelo-funcional.md) conserva los antecedentes.
+El cuaderno centraliza ingresos, actividades, incidencias, acciones y salidas. **El usuario informa que las migraciones están aplicadas; esta etapa no las modifica ni vuelve a ejecutarlas.** Las correcciones finales y sus límites están en [la revisión 003.3](reporte-revision-modelo-funcional.md); el [reporte 003.2](reporte-actualizacion-modelo-funcional.md) conserva los antecedentes.
 
 ## Flujo operativo
 
@@ -10,7 +10,7 @@ El cuaderno centraliza ingresos, actividades, incidencias, acciones y salidas. *
 4. Los seguimientos agregan anotaciones; nunca sobrescriben al autor original. Finalizar agrega una anotación y fija autor/fecha automáticamente, sin confirmaciones externas.
 5. El cierre finaliza únicamente los IDs seleccionados expresamente. Omitir un pendiente lo mantiene pendiente; los ya finalizados no se reabren ni se vuelven a finalizar. Sin registros también se permite cerrar inmediatamente.
 
-No hay interfaces nuevas, derivaciones, gestión administrativa de horarios ni relevo obligatorio.
+La etapa 004 agrega autenticación, navegación e inicio de turno con pendientes. No implementa todavía cierre completo, formulario de registros, reportes ni historial completo. No hay derivaciones, gestión administrativa de horarios ni relevo obligatorio.
 
 ## Horario y sesión no son lo mismo
 
@@ -72,7 +72,7 @@ No se inventan motivos, ingresos ni salidas antiguos: los registros convertidos 
 
 ## Seguridad en tres capas
 
-- **Presentación:** fuera del alcance; consumidores futuros usarán `/api/cuaderno`.
+- **Presentación:** interfaz inicial con sesión persistente de Supabase, guard de navegación, roles y pendientes. Consume `/api/cuenta` y `/api/cuaderno`; no autoriza escrituras por sí sola.
 - **Servidor:** valida el bearer con `auth.getUser`, comprueba perfil activo y rol, restringe filtros de zona y usa un cliente nuevo por petición con la clave publicable y el JWT del usuario. Sin caché de respuestas privadas ni sesiones globales.
 - **PostgreSQL:** RLS delimita lecturas; tablas con SELECT únicamente para `authenticated`; las mutaciones pasan por RPC `SECURITY DEFINER`, `search_path=''`, actor derivado de `auth.uid()`, reloj del servidor y bloqueos. Helpers privados de mutación sin EXECUTE para usuarios.
 

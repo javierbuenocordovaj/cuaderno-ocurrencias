@@ -17,7 +17,7 @@ export function getSupabaseConfig() {
   return { url: parsed.origin, publishableKey };
 }
 
-// This stage uses anonymous access only, without storing or refreshing sessions.
+// Stateless options for anonymous clients and isolated server-side requests.
 export const anonymousClientOptions = {
   auth: {
     persistSession: false,

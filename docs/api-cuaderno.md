@@ -1,6 +1,6 @@
 # API del cuaderno 003.2
 
-Endpoint de servidor preparado, sin interfaz web. Requiere la migración 003.2 aplicada y validada; todavía no se ha aplicado.
+Endpoint de servidor reutilizado por la interfaz inicial de la etapa 004. El usuario informa que las migraciones ya están aplicadas y verificadas; esta tarea no volvió a ejecutarlas ni accedió a Supabase. Véase [el reporte de interfaz](reporte-interfaz-autenticacion.md).
 
 ## Autenticación
 
@@ -52,3 +52,7 @@ GET /api/cuaderno?view=notebook&hourFrom=22:00&hourTo=06:00&limit=100
 ```
 
 `estado_historico` conserva el estado registrado al crear/seguir/finalizar; `estado_actual` muestra el estado presente. El filtro `state` se aplica a `estado_actual`. Los cierres administrativos por vencimiento son eventos distintos de una salida real: la sesión mantiene `salida=null`. Los eventos de inicio/salida no tienen categoría, tipo, estado ni severidad y se excluyen al filtrar esos campos. No hay edición destructiva ni DELETE.
+
+## Contexto de la interfaz
+
+`GET /api/cuenta` requiere el mismo bearer validado por Auth y perfil activo. Devuelve nombre/rol/código, hora informativa del servidor de aplicación y, solo para el operador, asignación vigente, sesión más reciente visible y pendientes de su turno abierto. No devuelve tokens, contraseñas ni el cliente de Supabase. Es de solo lectura y sin caché; la identidad y las lecturas pasan por servidor y RLS. La validez final y la hora del ingreso siguen siendo responsabilidad de `iniciar_turno` en PostgreSQL.
