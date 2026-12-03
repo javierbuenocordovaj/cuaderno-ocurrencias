@@ -10,7 +10,7 @@ El cuaderno centraliza ingresos, actividades, incidencias, acciones y salidas. *
 4. Los seguimientos agregan anotaciones; nunca sobrescriben al autor original. Finalizar agrega una anotación y fija autor/fecha automáticamente, sin confirmaciones externas.
 5. El cierre finaliza únicamente los IDs seleccionados expresamente. Omitir un pendiente lo mantiene pendiente; los ya finalizados no se reabren ni se vuelven a finalizar. Sin registros también se permite cerrar inmediatamente.
 
-La etapa 004 agrega autenticación, navegación e inicio de turno con pendientes. No implementa todavía cierre completo, formulario de registros, reportes ni historial completo. No hay derivaciones, gestión administrativa de horarios ni relevo obligatorio.
+Las etapas 004/005 agregan autenticación, navegación, inicio de turno y consulta de historial/pendientes con filtros y detalle de solo lectura. No implementan todavía cierre completo, formulario de registros ni reportes. No hay derivaciones, gestión administrativa de horarios ni relevo obligatorio.
 
 ## Horario y sesión no son lo mismo
 
@@ -101,3 +101,9 @@ Los filtros comunes admiten fechas inclusivas, horas Lima por minuto (incluido 2
 Se conservan las cuatro cuentas y sus credenciales de Auth; no se guardan contraseñas en perfiles. Códigos de demo: `OP-DEMO-001`, `OP-DEMO-002`, `TEC-DEMO-001`, `SUP-DEMO-001`. Login directo por código queda postergado: requeriría resolver código→identidad sin permitir enumeración y con límites de intentos. La primera versión mantiene correo y contraseña; no usa DNI.
 
 PostgreSQL 15+ es necesario por `security_invoker` en vistas. Los administradores propietarios conservan sus facultades habituales de escritura para cargas ficticias controladas; la aplicación no recibe estas facultades.
+
+## Consulta del cuaderno — etapa 005
+
+`/cuaderno` muestra una fila por ocurrencia, con fecha/hora Lima, nombres legibles, búsqueda sobre ubicación/descripción y filtros de fecha, zona, categoría, tipo, estado y operador (este último solo en perfiles de consulta global). Historial/Pendientes reutilizan tabla y filtros; no es necesario iniciar un turno para consultar el historial que RLS permita. Los operadores conservan el resumen compacto y el inicio de turno existentes; técnicos y supervisores no muestran acciones operativas.
+
+El detalle muestra información original y línea de tiempo de creación, seguimientos y finalización, con cada responsable y el estado histórico. No habilita edición ni finalización. Las anotaciones no incrementan el total de ocurrencias. Ver contrato y limitaciones en [API](api-cuaderno.md) y [reporte 005](reporte-cuaderno-historial.md).

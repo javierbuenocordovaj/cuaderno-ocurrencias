@@ -56,3 +56,16 @@ GET /api/cuaderno?view=notebook&hourFrom=22:00&hourTo=06:00&limit=100
 ## Contexto de la interfaz
 
 `GET /api/cuenta` requiere el mismo bearer validado por Auth y perfil activo. Devuelve nombre/rol/código, hora informativa del servidor de aplicación y, solo para el operador, asignación vigente, sesión más reciente visible y pendientes de su turno abierto. No devuelve tokens, contraseñas ni el cliente de Supabase. Es de solo lectura y sin caché; la identidad y las lecturas pasan por servidor y RLS. La validez final y la hora del ingreso siguen siendo responsabilidad de `iniciar_turno` en PostgreSQL.
+
+## Consulta de historial — etapa 005
+
+Nuevo `GET /api/cuaderno/consulta`, con el mismo bearer, validación de perfil activo y `Cache-Control: no-store`. No sustituye ni cambia el contrato anterior de `/api/cuaderno`.
+
+- `mode=list` (predeterminado): `tab=history|pending`, `from`, `to`, `zone`, `category`, `type`, `state`, `operator`, `q` y `page` (entero desde 1). Devuelve `{data:{records,total,page,pageSize,catalogs}}`, 20 registros por página, fecha/ID descendentes. Fechas inclusivas según America/Lima. `pending` fuerza estado pendiente. Filtro de operador solo para técnico/supervisor; zona del operador validada también en servidor. Parámetros desconocidos/repetidos o valores inválidos se rechazan.
+- `mode=detail&id=<UUID>`: devuelve `{data:{record,events}}`, información original y eventos cronológicos de la ocurrencia. No hay escritura. Registro inexistente o no visible: 403 indistinguible. Solo estos parámetros se aceptan en modo detalle.
+
+Se reutiliza `consultar_registros` para filas originales y `consultar_cuaderno` para eventos. Como los RPC actuales no admiten búsqueda ni total descendente, el servidor recorre sus páginas autorizadas hasta una vacía, aplica búsqueda literal sobre ubicación/descripción (sin distinguir mayúsculas ni tildes), ordena, cuenta y recién después devuelve la página solicitada. No se aplica búsqueda a una sola página ni se cuentan anotaciones como ocurrencias. No se construyen expresiones SQL a partir de `q`; máximo 200 caracteres.
+
+Los nombres se resuelven con catálogos/perfiles bajo el mismo JWT/RLS. Identificadores solo se usan internamente en selección y detalle; no se muestran al usuario. El detalle mantiene `estado_historico` del evento separado del estado actual del registro.
+
+**Límite deliberado del prototipo:** cada consulta puede leer todo el conjunto autorizado filtrado; es sencillo para el volumen académico actual, no una optimización para millones de registros. Cada llamada conserva RLS y no concede permisos adicionales. Si el volumen creciera, se podría evaluar una consulta paginada/buscable en base de datos mediante otra tarea; no se modifica PostgreSQL en esta entrega.

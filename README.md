@@ -121,3 +121,7 @@ La migración incremental, API autenticada, pruebas SQL e históricos ficticios 
 `/` y `/login` ofrecen acceso con correo y contraseña de las cuentas existentes. Tras verificar el perfil, `/cuaderno` permite al operador recuperar su programación, iniciar turno y consultar pendientes reales; `/reportes` y `/nuevo-registro` están preparados con alcance pendiente explícito. El cierre completo todavía no está habilitado.
 
 La sesión se conserva mediante Supabase Auth en este navegador. En equipos compartidos, cerrar sesión al terminar; salir de la aplicación no finaliza el turno operativo. Revisar [validación, rutas y prueba manual](docs/reporte-interfaz-autenticacion.md). No se cambian migraciones ni se cargan datos desde la interfaz.
+
+## Cuaderno digital — etapa 005
+
+`/cuaderno` permite consultar historial y pendientes autorizados, buscar, filtrar, paginar y abrir el detalle cronológico de solo lectura. Los filtros actúan sobre todos los registros permitidos, no solo la página visible; no se cambian RLS ni migraciones. [Reporte y comprobaciones manuales](docs/reporte-cuaderno-historial.md).
