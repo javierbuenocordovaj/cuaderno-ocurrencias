@@ -47,20 +47,21 @@ export function CloseShift({ sessionId, onClose }: { sessionId: string; onClose:
       setUncertain(failure instanceof OperationalFailure && failure.uncertain); setConfirmed(false);
     }
   }
-  return <Modal title="Revisar y finalizar turno" eyebrow="CIERRE OPERATIVO" busy={operationBusy} onClose={onClose}
-    footer={<><Icon name="shield" size={16}/>Cerrar el turno no cierra tu sesión de autenticación.</>}>
-    {!current && <p className="notice" role="status">Recuperando el turno y todos los pendientes de la zona…</p>}
+  return <Modal title="Cerrar turno" eyebrow="CIERRE OPERATIVO" busy={operationBusy} onClose={onClose}
+    footer={<><Icon name="shield" size={16}/>Tu sesión de usuario seguirá abierta.</>}>
+    <div className="closure-layout">
+    {!current && <p className="notice" role="status">Cargando turno y pendientes…</p>}
     {current?.error && <div><p className="notice error" role="alert">{current.error}</p><button className="button secondary" onClick={reload}>Actualizar revisión</button></div>}
-    {review?.sesion && <><dl className="detail-fields"><div><dt>Operador</dt><dd>{account.profile.nombre_completo}</dd></div><div><dt>Zona del turno</dt><dd>{metadata?.zona_nombre ?? "Zona no disponible"}</dd></div><div><dt>Turno programado</dt><dd>{metadata?.turno_nombre ?? "Programación no disponible"}{metadata?.fin_programado && <small>Fin programado: {formatDate(metadata.fin_programado)}</small>}</dd></div><div><dt>Hora de ingreso</dt><dd>{formatDate(review.sesion.ingreso)}</dd></div></dl>
-      {expired && <p className="notice warning">Turno vencido: puedes registrar la salida real, pero no realizar nuevas finalizaciones. Todos los pendientes permanecerán pendientes.</p>}
+    {review?.sesion && <><dl className="detail-fields"><div><dt>Operador</dt><dd>{account.profile.nombre_completo}</dd></div><div><dt>Zona</dt><dd>{metadata?.zona_nombre ?? "Zona no disponible"}</dd></div><div><dt>Turno</dt><dd>{metadata?.turno_nombre ?? "Programación no disponible"}{metadata?.fin_programado && <small>Fin: {formatDate(metadata.fin_programado)}</small>}</dd></div><div><dt>Ingreso</dt><dd>{formatDate(review.sesion.ingreso)}</dd></div></dl>
+      {expired && <p className="notice warning">Turno vencido: registra la salida sin finalizar pendientes.</p>}
       <form onSubmit={submit}><fieldset disabled={operationBusy || !allowed || uncertain}>
-        <h3>Pendientes de la zona ({pending.length})</h3><p className="muted">Selecciona solo lo que deseas finalizar. No seleccionar nada también permite cerrar el turno.</p>
-        {!pending.length ? <p className="notice">No hay pendientes. Puedes cerrar aunque no hayas registrado actividades.</p> : <div className="closure-records">{pending.map((record) => <label key={record.id} className="closure-record"><input type="checkbox" disabled={expired} checked={!expired && selected.includes(record.id)} onChange={(event) => toggle(record.id, event.target.checked)}/><span><strong>{record.descripcion}</strong><small>{record.ubicacion} · {record.categoria === "actividad" ? "Actividad" : "Incidencia"}{record.severidad ? ` · Severidad ${record.severidad}` : ""}</small></span></label>)}</div>}
-        <p className="notice">La función existente registrará «Finalizada al cierre de turno» para cada seleccionado. No recibe descripciones personalizadas. Los ya finalizados y los no seleccionados no cambian.</p>
-        <div className="closure-count">Se finalizarán {ids.length}. Permanecerán pendientes {pending.length - ids.length}.</div>
-        <label className="confirmation-check"><input type="checkbox" required checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)}/><span>Confirmo el cierre y la selección revisada. La hora de salida se registrará automáticamente.</span></label>
-        <div className="operation-buttons"><button type="submit" className="button primary" disabled={!confirmed || operationBusy || !allowed || ids.length > 500}>{operationBusy ? "Cerrando turno…" : "Confirmar cierre de turno"}</button><button type="button" className="button secondary" onClick={reload}>Actualizar pendientes</button></div>
+        <h3 className="closure-list-heading">Pendientes de la zona <span className="count-badge">{pending.length}</span></h3><p className="muted">Selecciona qué finalizar; los demás seguirán pendientes.</p>
+        {!pending.length ? <p className="notice">Sin pendientes. Puedes cerrar el turno.</p> : <div className="closure-records">{pending.map((record) => <label key={record.id} className="closure-record"><input type="checkbox" disabled={expired} checked={!expired && selected.includes(record.id)} onChange={(event) => toggle(record.id, event.target.checked)}/><span className="closure-record-content"><strong>{record.descripcion}</strong><span className="closure-record-meta"><span className="closure-record-location">{record.ubicacion}</span><span className="badge neutral">{record.categoria === "actividad" ? "Actividad" : "Incidencia"}</span>{record.severidad && <span className={`badge severity ${record.severidad}`}>Severidad {record.severidad}</span>}</span></span></label>)}</div>}
+        <div className="closure-count" role="status" aria-live="polite" aria-atomic="true"><div><strong>{ids.length}</strong><span>Se finalizarán</span></div><div><strong>{pending.length - ids.length}</strong><span>Seguirán pendientes</span></div></div>
+        <label className="confirmation-check"><input type="checkbox" required checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)}/><span>Confirmo el cierre y la selección. Se registrará mi salida.</span></label>
+        <div className="operation-buttons"><button type="button" className="button secondary" onClick={reload}>Actualizar pendientes</button><button type="submit" className="button primary" disabled={!confirmed || operationBusy || !allowed || ids.length > 500}>{operationBusy ? "Cerrando turno…" : "Confirmar cierre"}</button></div>
       </fieldset>{error && <p className="notice error" role="alert">{error}</p>}{uncertain && <p className="notice warning">Cierra esta revisión y comprueba el estado del turno antes de volver a intentar. No se repetirá el cierre automáticamente.</p>}</form>
     </>}
+    </div>
   </Modal>;
 }

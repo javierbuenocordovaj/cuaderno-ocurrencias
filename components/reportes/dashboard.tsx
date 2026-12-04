@@ -73,20 +73,26 @@ export function Dashboard() {
     { label: "Registros finalizados", value: number(data.metrics.finalizadas), hint: completed === null ? "Sin base porcentual" : `${new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 }).format(completed)} % del total filtrado`, icon: "check" as const },
     { label: "Resolución media de incidencias", value: resolutionLabel(data.metrics.resolucion_promedio_segundos), hint: data.metrics.resolucion_promedio_segundos === null ? "Sin incidencias finalizadas" : "Solo incidencias finalizadas", icon: "clock" as const },
   ] : [];
-  return <>
-    <div className="page-heading"><div><span className="eyebrow">INFORMACIÓN OPERATIVA</span><h1>Reportes</h1><p>Indicadores del cuaderno digital, con el alcance de tu perfil.</p></div><button className="button secondary" onClick={() => setRevision((value) => value + 1)}><Icon name="refresh" size={17}/>Actualizar reporte</button></div>
-    <section className="card report-filters" aria-labelledby="report-filter-title"><div className="history-filter-heading"><h2 id="report-filter-title">Filtros del reporte</h2><span>Los cambios se consultan al aplicar.</span></div>
+  const summaryFilters = data?.filters ?? applied;
+  const summaryPeriod = summaryFilters.from || summaryFilters.to || summaryFilters.period === "all" || summaryFilters.period === "custom"
+    ? periodLabel(summaryFilters) : periods.find((period) => period.key === summaryFilters.period)?.label;
+  return <div className="reports-screen compact-workspace">
+    <div className="page-heading"><h1>Reportes</h1><button className="button secondary" onClick={() => setRevision((value) => value + 1)}><Icon name="refresh" size={17}/>Actualizar reporte</button></div>
+    <details className="card report-filters compact-filters">
+      <summary><span className="filter-panel-heading"><strong>Filtros del reporte</strong><span className="filter-panel-toggle"><span className="filter-show">Mostrar</span><span className="filter-hide">Ocultar</span><Icon name="arrow" size={16}/></span></span><span className="applied-filter-summary"><strong>Aplicados: </strong>{summaryPeriod} · {summaryFilters.zone ? zones.find((zone) => zone.id === summaryFilters.zone)?.name ?? "Zona seleccionada" : "Todas las zonas permitidas"} · {summaryFilters.category ? summaryFilters.category === "actividad" ? "Actividades" : "Incidencias" : "Todas las categorías"}</span></summary>
+      <div className="filter-panel-body">
       <div className="report-presets" role="group" aria-label="Periodos rápidos">{periods.map((period) => <button key={period.key} className={draft.period === period.key ? "selected" : ""} type="button" aria-pressed={draft.period === period.key} onClick={() => quick(period.key)}>{period.label}</button>)}</div>
       <form onSubmit={apply}><div className="history-filter-grid"><label>Fecha desde<input type="date" value={draft.from} max={draft.to || undefined} onChange={(event) => setDate("from", event.target.value)}/></label><label>Fecha hasta<input type="date" value={draft.to} min={draft.from || undefined} onChange={(event) => setDate("to", event.target.value)}/></label>
         <label>Zona<select value={draft.zone} onChange={(event) => setDraft((old) => ({ ...old, zone: event.target.value }))}><option value="">{operator ? "Zonas permitidas" : "Todas las zonas"}</option>{zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}</select></label>
         <label>Categoría<select value={draft.category} onChange={(event) => setDraft((old) => ({ ...old, category: event.target.value }))}><option value="">Todas las categorías</option><option value="actividad">Actividad operativa</option><option value="incidencia">Incidencia operativa</option></select></label></div>
-        <p className="report-period-help">Periodos en America/Lima: desde el día 1 del mes actual, de dos meses atrás o de once meses atrás, hasta hoy inclusive. Al editar fechas se usa un periodo personalizado.</p>
+        <p className="report-period-help">Fechas en America/Lima. Los periodos rápidos incluyen el mes actual.</p>
         {formError && <p className="notice error" role="alert">{formError}</p>}<div className="history-filter-actions"><button className="button primary" type="submit">Aplicar filtros</button><button className="button secondary" type="button" onClick={clear}>Limpiar filtros</button></div>
       </form>
-    </section>
-    {!current && <section className="card empty-state" role="status"><Icon name="chart" size={34}/><h2>Consultando el reporte…</h2><p>Recuperando indicadores y agrupaciones del mismo conjunto de filtros.</p></section>}
+      </div>
+    </details>
+    {!current && <section className="card empty-state" role="status"><Icon name="chart" size={34}/><h2>Consultando el reporte…</h2></section>}
     {current?.error && <section className="card history-error"><p className="notice error" role="alert">{current.error}</p><button className="button secondary" onClick={() => setRevision((value) => value + 1)}>Reintentar consulta</button></section>}
-    {data && <><div className="report-scope"><div><span className="badge neutral">Filtros aplicados</span><strong>{periodLabel(data.filters)}</strong><span>{data.filters.zone ? data.zones.find((zone) => zone.id === data.filters.zone)?.name ?? "Zona no disponible" : operator ? "Solo zonas autorizadas" : "Todas las zonas autorizadas"}{data.filters.category ? ` · ${data.filters.category === "actividad" ? "Actividades" : "Incidencias"}` : " · Todas las categorías"}</span></div><small>Consulta: {formatDate(data.asOf)} · Lima</small></div>
+    {data && <><div className="report-scope"><small>Consulta: {formatDate(data.asOf)} · Lima</small></div>
       {data.metrics.total === 0 && <p className="notice report-no-results" role="status">No hay registros con los filtros aplicados. Los ceros corresponden a esta consulta; no son un error. Ajusta el periodo o limpia los filtros.</p>}
       <dl className="report-kpis">{metrics.map((metric) => <div className="card report-kpi" key={metric.label}><dt><span>{metric.label}</span><Icon name={metric.icon} size={18}/></dt><dd>{metric.value}</dd><p>{metric.hint}</p></div>)}</dl>
       <div className="report-chart-grid">
@@ -98,7 +104,7 @@ export function Dashboard() {
         <BarChart title="Pendientes por zona" description="Actividades e incidencias pendientes" points={data.series.pendientes_zona} tone="amber"/>
         <BarChart title="Actividades por operador" description={operator ? "Responsables de actividades en tu zona autorizada" : "Responsables originales de actividades en el ámbito seleccionado"} points={data.series.actividades_operador}/>
         <BarChart title="Actividades por tipo" description="Distribución de las actividades operativas" points={data.series.actividades_tipo} wide/>
-      </div><p className="scope-note"><Icon name="shield" size={17}/><span>Fuente: resumen_registros en PostgreSQL. El volumen de registros no equivale a productividad laboral. Todos los indicadores y gráficos utilizan los filtros aplicados.</span></p>
+      </div><p className="scope-note"><Icon name="shield" size={17}/><span>El volumen de registros no equivale a productividad laboral.</span></p>
     </>}
-  </>;
+  </div>;
 }

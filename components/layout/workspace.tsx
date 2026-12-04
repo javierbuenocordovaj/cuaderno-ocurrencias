@@ -28,13 +28,14 @@ export function Workspace({ children }: { children: ReactNode }) {
     { href: "/cuaderno", label: "Cuaderno digital", icon: "book" as const },
     ...(profile.rol === "operador" ? [{ href: "/nuevo-registro", label: "Nuevo registro", icon: "plus" as const }] : [])];
   return <div className="workspace"><a href="#contenido" className="skip-link">Saltar al contenido</a>
+    <header className="topbar"><div><div className="system-name">Cuaderno Digital de Ocurrencias</div><span className="topbar-subtitle">Área de Distribución de Agua Potable</span></div>
+      <div className="user-menu"><span className="avatar" aria-hidden="true">{profile.nombre_completo.slice(0, 1).toUpperCase()}</span><div><strong>{profile.nombre_completo}</strong><small>{roleLabels[profile.rol]}{profile.codigo_trabajador ? ` · ${profile.codigo_trabajador}` : ""}</small></div><button className="logout-button" onClick={logout} disabled={leaving || operationBusy} aria-label="Cerrar sesión" title="Cerrar sesión"><Icon name="logout"/></button></div>
+    </header>
     <aside className="sidebar"><Link className="workspace-brand" href="/cuaderno"><span className="brand-mark"><Icon name="water" size={25}/></span><span>Cuaderno Digital<small>DE OCURRENCIAS</small></span></Link>
       <div className="navigation-label">ESPACIO DE TRABAJO</div><nav aria-label="Menú principal">{navigation.map((item) => <Link key={item.href} href={item.href} className={`nav-link ${path === item.href ? "selected" : ""}`} aria-current={path === item.href ? "page" : undefined}><Icon name={item.icon}/>{item.label}</Link>)}</nav>
       <div className="sidebar-foot"><Icon name="shield"/><div>Información protegida<small>Prototipo académico</small></div></div>
     </aside>
-    <div className="workspace-main"><header className="topbar"><div><div className="system-name">Cuaderno Digital de Ocurrencias</div><span className="topbar-subtitle">Área de Distribución de Agua Potable</span></div>
-      <div className="user-menu"><span className="avatar" aria-hidden="true">{profile.nombre_completo.slice(0, 1).toUpperCase()}</span><div><strong>{profile.nombre_completo}</strong><small>{roleLabels[profile.rol]}{profile.codigo_trabajador ? ` · ${profile.codigo_trabajador}` : ""}</small></div><button className="logout-button" onClick={logout} disabled={leaving || operationBusy} aria-label="Cerrar sesión" title="Cerrar sesión"><Icon name="logout"/></button></div>
-    </header><main id="contenido" className="page-content" tabIndex={-1}>{exitError && <div role="alert" className="notice error">{exitError}</div>}
+    <div className="workspace-main"><main id="contenido" className="page-content" tabIndex={-1}>{exitError && <div role="alert" className="notice error">{exitError}</div>}
       {notice && <div className={`notice operation-notice ${notice.warning ? "warning" : "positive"}`} role={notice.warning ? "alert" : "status"}>{notice.message}</div>}
       {profile.rol === "operador" && <ShiftSummary compact/>}{children}
     </main><footer className="workspace-footer">Registro operativo centralizado <span>Zona horaria: America/Lima</span></footer></div>
