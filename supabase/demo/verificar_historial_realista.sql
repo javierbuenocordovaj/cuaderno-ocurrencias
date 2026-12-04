@@ -1,5 +1,6 @@
 -- Solo lectura. Ejecutar completo como postgres, inmediatamente después de la carga.
 -- Los resultados esperados corresponden al lote inicial, antes de usar la aplicación.
+-- Tarea 008.4: escenario Centro 7, Norte 0 y Sur 20; no reinicia ni modifica datos.
 begin transaction read only;
 set local time zone 'America/Lima';
 
@@ -9,8 +10,20 @@ select count(*) as total,
   count(*) filter(where categoria='incidencia') as incidencias,
   count(*) filter(where estado='finalizada') as finalizadas,
   count(*) filter(where estado='pendiente') as pendientes,
-  round(100.0*count(*) filter(where estado='finalizada')/nullif(count(*),0),2) as porcentaje_finalizadas
+  round(100.0*count(*) filter(where estado='finalizada')/nullif(count(*),0),2) as porcentaje_finalizadas,
+  count(*)=384 and count(*) filter(where categoria='actividad')=192
+    and count(*) filter(where categoria='incidencia')=192
+    and count(*) filter(where estado='finalizada')=357
+    and count(*) filter(where estado='pendiente')=27 as escenario_inicial_correcto
 from public.ocurrencias;
+
+-- LEFT JOIN mantiene visible Zona Norte incluso con cero pendientes.
+with esperado(zona,pendientes) as (values ('Zona Centro',7),('Zona Norte',0),('Zona Sur',20))
+select e.zona,e.pendientes as pendientes_esperados,count(o.id) as pendientes_actuales,
+  z.id is not null and count(o.id)=e.pendientes as correcto
+from esperado e left join public.zonas z on z.nombre=e.zona
+left join public.ocurrencias o on o.zona_id=z.id and o.estado='pendiente'
+group by e.zona,e.pendientes,z.id order by e.zona;
 
 -- Doce meses completos anteriores al mes de ejecución (Lima).
 select to_char(date_trunc('month',fecha_creacion at time zone 'America/Lima'),'YYYY-MM') as mes,
@@ -50,6 +63,20 @@ select count(*) as casos_con_continuidad_entre_turnos from public.ocurrencias o
 where exists(select 1 from public.anotaciones n where n.ocurrencia_id=o.id and n.sesion_id<>o.sesion_id);
 
 -- Programación vigente AHORA: una asignación por operador, incluso antes de las 06:00.
+-- Deben aparecer las dos cuentas, con una asignación correcta y sin sesión iniciada.
+with esperado(codigo,zona) as (values ('OP-DEMO-001','Zona Centro'),('OP-DEMO-002','Zona Norte'))
+select e.codigo,e.zona as zona_esperada,count(a.id) as asignaciones_vigentes,
+  count(s.id) as sesiones_actuales_iniciadas,
+  count(a.id)=1 and count(s.id)=0
+    and bool_and(coalesce(z.nombre=e.zona,false)) as listo_para_demostracion
+from esperado e left join public.perfiles p
+  on p.codigo_trabajador=e.codigo and p.activo and p.rol='operador'
+left join public.asignaciones_turno a on a.operador_id=p.id
+  and a.inicio<=current_timestamp and a.fin>current_timestamp
+left join public.zonas z on z.id=a.zona_id
+left join public.sesiones_turno s on s.asignacion_id=a.id
+group by e.codigo,e.zona order by e.codigo;
+
 select p.codigo_trabajador,p.nombre_completo,z.nombre as zona,t.nombre as turno,
   a.inicio at time zone 'America/Lima' as inicio_lima,
   a.fin at time zone 'America/Lima' as fin_lima,
