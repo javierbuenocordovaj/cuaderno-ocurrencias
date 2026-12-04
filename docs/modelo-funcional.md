@@ -115,3 +115,11 @@ El alta usa el catálogo activo y crea un pendiente; la zona, autor y hora se de
 El cierre presenta el turno propio y todos los pendientes de su zona, incluidos heredados. Ningún pendiente está seleccionado inicialmente. Solo los IDs elegidos se finalizan, con la anotación fija del contrato; no se inventan descripciones no admitidas por la RPC. Un único cierre atómico guarda cambios y salida real. Turno vencido: salida sin finalizaciones; cierre administrativo: no se ofrece otro cierre. La salida real se muestra aunque ya no exista asignación vigente, y no se confunde con detección administrativa.
 
 El formulario y los controles de acción se bloquean cuando no hay sesión vigente propia/permitida, cuando el registro está finalizado o durante un envío. PostgreSQL vuelve a comprobar todas las restricciones. Salir de Auth no cierra el turno. Ver [reporte del flujo](reporte-flujo-operativo.md).
+
+## Reportes operativos — etapa 007
+
+`/reportes` presenta seis indicadores y ocho gráficos con una única consulta consolidada de `resumen_registros`. La interfaz no descarga el historial para calcular estadísticas. La media de resolución conserva la regla SQL de incidencias finalizadas y distingue ausencia de promedio de cero.
+
+Inicialmente muestra todo el historial autorizado. Los filtros por fechas, zona y categoría se aplican explícitamente; los accesos rápidos usan meses de calendario en Lima hasta hoy inclusive. Operador: zonas autorizadas por las reglas existentes; técnico/supervisor: todas las zonas o una seleccionada. Los nombres de responsables se resuelven con RLS, sin ampliar permisos.
+
+Indicadores y gráficos se sustituyen como un conjunto al recibir la consulta vigente; cambiar el borrador no genera solicitudes. Las respuestas anteriores no se muestran al cambiar filtros aplicados o sesión. Se distinguen carga, ausencia de resultados y error con reintento. No cambia la consulta/paginación del historial. Ver [reporte 007](reporte-dashboard.md).

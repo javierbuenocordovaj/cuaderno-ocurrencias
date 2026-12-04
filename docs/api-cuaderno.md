@@ -1,6 +1,31 @@
-# API del cuaderno 003.2
+# API del cuaderno
 
 Endpoint de servidor reutilizado por la interfaz inicial de la etapa 004. El usuario informa que las migraciones ya están aplicadas y verificadas; esta tarea no volvió a ejecutarlas ni accedió a Supabase. Véase [el reporte de interfaz](reporte-interfaz-autenticacion.md).
+
+## GET `/api/cuaderno/reportes` — etapa 007
+
+Lectura consolidada para `/reportes`, con la misma autenticación, perfil activo, JWT, RLS y respuesta privada `no-store` que el resto de la API. No modifica el endpoint anterior `view=reports`.
+
+| Parámetro opcional | Valores / alcance |
+|---|---|
+| `period` | `all` (predeterminado), `month`, `last3`, `last12`, `custom` |
+| `from`, `to` | Fechas reales `YYYY-MM-DD`, límites inclusivos; solo con periodo personalizado. Se puede omitir uno de los extremos. Si hay fechas sin `period`, se interpreta `custom`. |
+| `zone` | UUID; operador únicamente dentro de sus zonas autorizadas. Fuera de ese alcance: 403. |
+| `category` | `actividad` o `incidencia`; omitido abarca ambas. |
+
+Los parámetros desconocidos, repetidos, fechas invertidas y combinaciones de fechas explícitas con periodos rápidos devuelven 400. Un UUID de zona no habilitado para consulta global no aporta datos fuera de RLS.
+
+Los periodos rápidos se resuelven en el servidor con `America/Lima`: `month` desde el día 1 del mes actual; `last3` desde el día 1 de dos meses atrás; `last12` desde el día 1 de once meses atrás. Todos terminan hoy inclusive. `all` no establece límites temporales. Ejemplo de lectura: `/api/cuaderno/reportes?period=last3&category=incidencia`.
+
+El objeto `data` contiene:
+
+- `metrics`: `total`, `actividades`, `incidencias`, `pendientes`, `finalizadas`, `resolucion_promedio_segundos`.
+- `series`: arreglos `{key,label,value}` en `incidencias_mes`, `incidencias_zona`, `incidencias_tipo`, `incidencias_severidad`, `pendientes_zona`, `actividades_operador`, `actividades_tipo`. Estados se representan con los indicadores del mismo resumen.
+- `zones`: `{id,name}` de las zonas autorizadas; `filters`: filtros efectivos (`period`, `from`, `to`, `zone`, `category`); `asOf`: instante de referencia del servidor para esta consulta, no fecha de modificación de los datos.
+
+Una sola llamada a `resumen_registros(p_filtros)` calcula todos los indicadores y agrupaciones. No se descargan ocurrencias ni anotaciones. Para nombres, se reutilizan las zonas de autenticación y se hacen como máximo dos lecturas en lote: tipos y perfiles referenciados, con el mismo JWT/RLS. No se filtran catálogos históricos por estado activo. Cuando un nombre no está disponible se muestra una etiqueta explícita, nunca el UUID como nombre.
+
+La media SQL incluye exclusivamente incidencias finalizadas: `null` significa que no existe promedio; cero es un promedio válido. Los meses se ordenan cronológicamente y los meses sin incidencias no generan fila. Un resumen vacío es una respuesta válida, no un fallo. Ver [reporte y comprobaciones manuales](reporte-dashboard.md).
 
 ## Autenticación
 

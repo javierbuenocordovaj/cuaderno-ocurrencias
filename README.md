@@ -128,4 +128,8 @@ La sesión se conserva mediante Supabase Auth en este navegador. En equipos comp
 
 ## Flujo operativo — etapa 006
 
-El operador puede crear ocurrencias, agregar seguimientos, finalizar pendientes con confirmación y cerrar su turno mediante selección explícita. Se conservan las RPC, transacciones y RLS existentes. El dashboard sigue pendiente. [Reporte, decisiones y prueba manual](docs/reporte-flujo-operativo.md). Esta tarea solo ejecuta lint, typecheck y diff check; no opera contra Supabase ni compila.
+El operador puede crear ocurrencias, agregar seguimientos, finalizar pendientes con confirmación y cerrar su turno mediante selección explícita. Se conservan las RPC, transacciones y RLS existentes. [Reporte, decisiones y prueba manual](docs/reporte-flujo-operativo.md). Esta tarea solo ejecuta lint, typecheck y diff check; no opera contra Supabase ni compila.
+
+## Dashboard y reportes — etapa 007
+
+`/reportes` incluye seis indicadores, ocho gráficos y filtros de periodo, zona y categoría sobre `resumen_registros`, sin descargar el historial. Inicia con todo el historial autorizado y conserva RLS. [Reporte, validación estática y comprobaciones manuales](docs/reporte-dashboard.md). En esta etapa no se ejecutan pruebas automatizadas, build, servidores ni operaciones remotas; compilación e integración quedan a cargo del usuario.

@@ -1,2 +1,2 @@
-import { PendingModule } from "@/components/ui/pending-module";
-export default function ReportsPage() { return <PendingModule/>; }
+import { Dashboard } from "@/components/reportes/dashboard";
+export default function ReportsPage() { return <Dashboard/>; }
