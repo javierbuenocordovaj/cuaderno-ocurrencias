@@ -1,6 +1,18 @@
 # Cuaderno Digital de Ocurrencias
 
-Prototipo académico para el Área de Distribución de Agua Potable. Incluye la página inicial en español, clientes de Supabase y una comprobación de comunicación sin modificar datos.
+Prototipo académico para el Área de Distribución de Agua Potable: autenticación con cuentas existentes, cuaderno por zona, registro y seguimiento de ocurrencias, cierre de turno y reportes.
+
+## Estado del proyecto — cierre funcional 008.5
+
+**Desarrollo funcional finalizado para el alcance académico.** El usuario informó **12 de 12 pruebas funcionales manuales aprobadas**, que abarcan autenticación, inicio de turno, pendientes por zona, actividades e incidencias, seguimiento, historial y filtros, finalización, cierre de turno, restricción de reinicio y consulta general/reportes del supervisor.
+
+Consultar el [reporte de validación final](docs/reporte-validacion-final.md) para los resultados esperados, los observados según el usuario y las limitaciones. El agente documentó esos resultados; no ejecutó ni repitió las pruebas manuales y no generó capturas, mediciones ni evidencias adicionales.
+
+- Los datos de demostración son **ficticios**; no representan resultados reales de una empresa ni de investigación de campo.
+- Se conserva **una sesión por asignación de turno**: una asignación finalizada no se reinicia. No se implementó un modo temporal que cambie esta regla.
+- No se realizaron pruebas exhaustivas de carga ni se acredita preparación para producción. El cierre no equivale a una certificación de seguridad, disponibilidad o rendimiento.
+
+Las secciones de etapas anteriores conservan contexto histórico; sus menciones de funciones pendientes corresponden a aquel momento y no sustituyen este estado de cierre.
 
 ## Instalación y ejecución local
 
@@ -90,7 +102,7 @@ npm start
 
 `lint` revisa el código; `typecheck` comprueba TypeScript; `build` genera producción; `start` sirve esa compilación. No ejecutes `dev` y `start` en el mismo puerto. Comprueba nuevamente la página inicial y `/api/health` en producción.
 
-Los clientes de navegador y servidor se crean al llamar sus funciones, no durante la importación. Ambos usan acceso anónimo, sin persistir ni refrescar sesiones. El cliente de servidor crea una instancia por llamada. No se incorpora `@supabase/ssr` porque todavía no hay autenticación con cookies; deberá evaluarse al implementar inicio de sesión, no antes.
+**Referencia histórica de la integración inicial, no de la sesión autenticada actual:** los clientes de navegador y servidor se creaban al llamar sus funciones, no durante la importación. Ambos usaban acceso anónimo, sin persistir ni refrescar sesiones. El cliente de servidor creaba una instancia por llamada. En aquella etapa no se incorporó `@supabase/ssr`; la evaluación de autenticación correspondía a etapas posteriores.
 
 ## Carpetas principales
 
@@ -112,13 +124,13 @@ Los clientes de navegador y servidor se crean al llamar sus funciones, no durant
 - [Claves de API de Supabase y sus limitaciones](https://supabase.com/docs/guides/api/api-keys)
 - [Autenticación de servidor de Supabase](https://supabase.com/docs/guides/auth/server-side)
 
-## Modelo funcional 003.2 (preparado, no aplicado)
+## Modelo funcional 003.2 (referencia histórica)
 
-La migración incremental, API autenticada, pruebas SQL e históricos ficticios independientes están preparados para revisión, no autorizados para ejecución. No se agrega interfaz. Consultar el [reporte](docs/reporte-actualizacion-modelo-funcional.md), [modelo funcional](docs/modelo-funcional.md), [contrato de API](docs/api-cuaderno.md) y [nueva demostración](docs/demostracion-modelo-funcional.md). La demo de cinco minutos y la suite SQL anterior documentan solo el modelo legado; no ejecutarlas después de la migración 003.2.
+En esta etapa se prepararon la migración incremental, API autenticada, pruebas SQL e históricos ficticios para revisión, todavía sin interfaz. Consultar el [reporte](docs/reporte-actualizacion-modelo-funcional.md), [modelo funcional](docs/modelo-funcional.md), [contrato de API](docs/api-cuaderno.md) y [demostración de esa etapa](docs/demostracion-modelo-funcional.md). La demo de cinco minutos y la suite SQL anterior documentan solo el modelo legado; no ejecutarlas después de la migración 003.2. Esta sección no indica el estado actual de implementación ni autoriza reaplicar migraciones.
 
 ## Interfaz inicial — etapa 004
 
-`/` y `/login` ofrecen acceso con correo y contraseña de las cuentas existentes. Tras verificar el perfil, `/cuaderno` permite al operador recuperar su programación, iniciar turno y consultar pendientes reales; `/reportes` y `/nuevo-registro` están preparados con alcance pendiente explícito. El cierre completo todavía no está habilitado.
+En la etapa 004 se habilitaron `/` y `/login` con correo y contraseña de las cuentas existentes. Tras verificar el perfil, `/cuaderno` permitía recuperar programación, iniciar turno y consultar pendientes; `/reportes`, `/nuevo-registro` y el cierre completo aún estaban pendientes. Esas funcionalidades se completaron posteriormente y forman parte del cierre 008.5.
 
 La sesión se conserva mediante Supabase Auth en este navegador. En equipos compartidos, cerrar sesión al terminar; salir de la aplicación no finaliza el turno operativo. Revisar [validación, rutas y prueba manual](docs/reporte-interfaz-autenticacion.md). No se cambian migraciones ni se cargan datos desde la interfaz.
 
