@@ -11,41 +11,37 @@ function date(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000") || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) reject();
   return value;
 }
-// No SQL or PostgREST expression is constructed from the text search.
-function searchable(value: string) { return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es"); }
-async function allRows<T>(ctx: AuthenticatedContext, name: string, filters: Record<string, string>, signal: AbortSignal): Promise<T[]> {
-  const rows: T[] = [];
-  for (;;) {
-    if (signal.aborted) reject(503);
-    const { data, error } = await ctx.rpc(name, { p_filtros: filters, p_limite: 500, p_offset: rows.length });
-    if (error) reject(error.code === "42501" ? 403 : 503);
-    if (!Array.isArray(data)) reject(503);
-    // An API row cap can be smaller than 500; only an empty page proves completion.
-    if (!data.length) return rows;
-    rows.push(...data as T[]);
-  }
+function object(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
-async function catalogs(ctx: AuthenticatedContext) {
-  const [types, profiles] = await Promise.all([
-    ctx.client.from("tipos_ocurrencia").select("id,nombre,categoria").order("nombre"),
-    ctx.client.from("perfiles").select("id,nombre_completo,rol").order("nombre_completo"),
-  ]);
-  if (types.error || profiles.error) reject(503);
-  const names = new Map<string, string>((profiles.data ?? []).map((profile) => [profile.id, profile.nombre_completo]));
-  const options: HistoryCatalogs = {
-    zones: Object.entries(ctx.zoneLabels).map(([id, name]) => ({ id, name: name || "Zona no disponible" }))
-      .sort((a, b) => a.name.localeCompare(b.name, "es")),
-    types: (types.data ?? []).filter((type) => type.categoria).map((type) => ({ id: type.id, name: type.nombre, category: type.categoria })),
-    operators: ctx.role === "operador" ? [] : (profiles.data ?? []).filter((profile) => profile.rol === "operador")
-      .map((profile) => ({ id: profile.id, name: profile.nombre_completo })),
-  };
-  const label = (row: HistoryRecord): HistoryRecord => ({ ...row,
-    zona_nombre: ctx.zoneLabels[row.zona_id] || "Zona no disponible",
-    tipo_nombre: row.tipo_nombre || options.types.find((type) => type.id === row.tipo_id)?.name || "Tipo no disponible",
-    responsable_nombre: names.get(row.creado_por) || "Responsable no disponible",
-    finalizador_nombre: row.finalizado_por ? names.get(row.finalizado_por) || "Responsable no disponible" : null,
-  });
-  return { options, names, label };
+function record(value: unknown): value is HistoryRecord {
+  return object(value) && ["id", "zona_id", "tipo_id", "creado_por", "fecha_creacion", "categoria",
+    "ubicacion", "descripcion", "estado", "tipo_nombre", "responsable_nombre"].every((key) => typeof value[key] === "string");
+}
+function event(value: unknown): value is HistoryEvent {
+  return object(value) && ["id", "registro_id", "evento", "fecha_hora", "operador_id", "descripcion", "responsable_nombre"]
+    .every((key) => typeof value[key] === "string") &&
+    ["estado_historico", "estado_actual"].every((key) => value[key] === null || typeof value[key] === "string");
+}
+function label(ctx: AuthenticatedContext, row: HistoryRecord): HistoryRecord {
+  return { ...row, zona_nombre: ctx.zoneLabels[row.zona_id] || "Zona no disponible",
+    tipo_nombre: row.tipo_nombre || "Tipo no disponible" };
+}
+async function rpc(ctx: AuthenticatedContext, name: string, args: Record<string, unknown>, signal: AbortSignal) {
+  if (signal.aborted) reject(503);
+  const { data, error } = await ctx.rpc(name, args);
+  if (error) reject(error.code === "42501" ? 403 : error.code === "22023" ? 400 : 503);
+  if (signal.aborted) reject(503);
+  return data as unknown;
+}
+function options(value: unknown, ctx: AuthenticatedContext): HistoryCatalogs {
+  if (!object(value) || !Array.isArray(value.types) || !Array.isArray(value.operators) ||
+    !value.types.every((type) => object(type) && typeof type.id === "string" && typeof type.name === "string" && typeof type.category === "string") ||
+    !value.operators.every((operator) => object(operator) && typeof operator.id === "string" && typeof operator.name === "string")) reject(503);
+  return { zones: Object.entries(ctx.zoneLabels).map(([id, name]) => ({ id, name: name || "Zona no disponible" }))
+    .sort((a, b) => a.name.localeCompare(b.name, "es")),
+    types: value.types as HistoryCatalogs["types"],
+    operators: ctx.role === "operador" ? [] : value.operators as HistoryCatalogs["operators"] };
 }
 export async function queryHistory(request: Request, ctx: AuthenticatedContext): Promise<HistoryPage | HistoryDetail> {
   const params = new URL(request.url).searchParams;
@@ -55,15 +51,15 @@ export async function queryHistory(request: Request, ctx: AuthenticatedContext):
   if (mode !== "list" && mode !== "detail") reject();
   if (mode === "detail") {
     const id = identifier(params.get("id") ?? "");
-    const records = await allRows<HistoryRecord>(ctx, "consultar_registros", {}, request.signal);
-    const record = records.find((row) => row.id === id);
+    const result = await rpc(ctx, "consultar_historial_detalle", { p_registro: id }, request.signal);
+    if (!object(result)) reject(503);
     // Same response for an absent record and a record outside RLS visibility.
-    if (!record || (ctx.role === "operador" && !ctx.zonas.includes(record.zona_id))) reject(403);
-    const metadata = await catalogs(ctx);
-    const events = await allRows<HistoryEvent>(ctx, "consultar_cuaderno", { zona: record.zona_id }, request.signal);
-    return { record: metadata.label(record), events: events.filter((event) => event.registro_id === id)
-      // Preserve PostgreSQL chronology, including sub-millisecond precision.
-      .map((event) => ({ ...event, responsable_nombre: metadata.names.get(event.operador_id) || "Responsable no disponible" })) };
+    if (result.record === null) reject(403);
+    if (!record(result.record) || !Array.isArray(result.events) || !result.events.every(event)) reject(503);
+    if (result.record.id !== id || (ctx.role === "operador" && !ctx.zonas.includes(result.record.zona_id))) reject(403);
+    if (result.events.some((item) => item.registro_id !== id)) reject(503);
+    // Keep the JSON array order from PostgreSQL, including sub-millisecond precision.
+    return { record: label(ctx, result.record), events: result.events };
   }
   const filters: Record<string, string> = {};
   for (const [key, target] of [["from", "desde"], ["to", "hasta"], ["zone", "zona"], ["type", "tipo"], ["operator", "operador"]]) {
@@ -86,14 +82,13 @@ export async function queryHistory(request: Request, ctx: AuthenticatedContext):
   if (q.length > 200) reject();
   const pageText = params.get("page") ?? "1";
   if (!/^[1-9]\d*$/.test(pageText) || Number(pageText) > 1000000) reject();
-  const [records, metadata] = await Promise.all([
-    allRows<HistoryRecord>(ctx, "consultar_registros", filters, request.signal), catalogs(ctx),
-  ]);
-  const needle = searchable(q);
-  // The RPC supplies exact (timestamp, id) ascending order; reverse, never reparse dates.
-  const filtered = records.filter((row) => !needle || searchable(`${row.ubicacion}\n${row.descripcion}`).includes(needle)).reverse();
-  const pageSize = 20, total = filtered.length;
-  const page = Math.min(Number(pageText), Math.max(1, Math.ceil(total / pageSize)));
-  return { records: filtered.slice((page - 1) * pageSize, page * pageSize).map(metadata.label),
-    total, page, pageSize, catalogs: metadata.options };
+  const result = await rpc(ctx, "consultar_historial_pagina", {
+    p_filtros: filters, p_busqueda: q, p_pagina: Number(pageText),
+  }, request.signal);
+  if (!object(result) || !Array.isArray(result.records) || !result.records.every(record) ||
+    typeof result.total !== "number" || !Number.isSafeInteger(result.total) || result.total < 0 ||
+    typeof result.page !== "number" || result.page !== Math.min(Number(pageText), Math.max(1, Math.ceil(result.total / 20))) ||
+    result.pageSize !== 20 || result.records.length !== Math.min(20, result.total - (result.page - 1) * 20)) reject(503);
+  return { records: result.records.map((row) => label(ctx, row)), total: result.total,
+    page: result.page, pageSize: 20, catalogs: options(result.catalogs, ctx) };
 }
